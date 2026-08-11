@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Divisão de Faturas</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: Arial, sans-serif; background: #f4f7f6; padding: 20px; width: 100%; min-height: 100vh; }
+        .container { background: #fff; padding: 25px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); max-width: 1200px; margin: 0 auto; }
+        .banner { width: 100%; background: linear-gradient(135deg, #4CAF50, #2E7D32); color: white; padding: 20px; text-align: center; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .banner h1 { margin: 0; font-size: 24px; }
+        .banner p { margin: 5px 0 0; font-size: 14px; opacity: 0.9; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 25px; }
+        th, td { padding: 14px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background: #4CAF50; color: white; font-size: 16px; }
+        td { font-size: 15px; }
+        input[type="number"], input[type="date"] { width: 100%; padding: 10px; box-sizing: border-box; font-size: 15px; border: 1px solid #ccc; border-radius: 4px; }
+        input[type="number"]:focus, input[type="date"]:focus { outline: none; border-color: #4CAF50; box-shadow: 0 0 5px rgba(76,175,80,0.3); }
+        .btn-calcular { display: block; width: 100%; padding: 15px; background: #4CAF50; color: white; border: none; font-size: 18px; font-weight: bold; cursor: pointer; border-radius: 4px; margin-bottom: 10px; transition: background 0.3s; }
+        .btn-calcular:hover { background: #45a049; }
+        .btn-calcular:active { transform: scale(0.98); }
+        .btn-salvar { display: block; width: 100%; padding: 10px; background: #2196F3; color: white; border: none; font-size: 16px; font-weight: bold; cursor: pointer; border-radius: 4px; margin-bottom: 25px; transition: background 0.3s; }
+        .btn-salvar:hover { background: #1976D2; }
+        .btn-salvar:active { transform: scale(0.98); }
+        .cor-arnaldo { background-color: #fff9db !important; }
+        .cor-gabriel-alice { background-color: #e3f2fd !important; }
+        .cor-trio { background-color: #e8f5e9 !important; }
+        .cor-bruna { background-color: #fce4ec !important; }
+        .secao-titulo { border-bottom: 2px solid #4CAF50; padding-bottom: 8px; color: #333; margin-top: 30px; margin-bottom: 15px; font-size: 22px; }
+        .secao-titulo:first-of-type { margin-top: 10px; }
+        .alerta-piscando { animation: piscarAlerta 1.5s infinite alternate; font-weight: bold; }
+        @keyframes piscarAlerta { 0% { background-color: rgba(244,67,54,0.2); box-shadow: inset 0 0 10px rgba(244,67,54,0.5); } 100% { background-color: rgba(244,67,54,0.6); box-shadow: inset 0 0 20px rgba(244,67,54,1); color: white; } }
+        .status-pago { background-color: #e8f5e9 !important; color: #2e7d32; font-weight: bold; }
+        .select-status { width: 100%; padding: 10px; border-radius: 4px; border: 1px solid #ccc; font-size: 15px; cursor: pointer; }
+        .pdf-grid { display: flex; gap: 20px; justify-content: space-between; flex-wrap: wrap; margin-top: 15px; }
+        .pdf-card { flex: 1; min-width: 200px; text-decoration: none; color: inherit; transition: transform 0.3s; }
+        .pdf-card:hover { transform: translateY(-5px); }
+        .pdf-card-inner { border-radius: 8px; padding: 15px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.05); transition: box-shadow 0.3s; }
+        .pdf-card-inner:hover { box-shadow: 0 6px 12px rgba(0,0,0,0.15); }
+        .pdf-icone { font-size: 40px; margin-bottom: 10px; }
+        .pdf-titulo { display: block; font-size: 16px; font-weight: bold; }
+        .pdf-subtitulo { font-size: 12px; color: #555; display: block; margin-top: 5px; }
+        .pdf-agua .pdf-card-inner { background: #e3f2fd; border: 2px solid #2196F3; }
+        .pdf-agua .pdf-titulo { color: #0d47a1; }
+        .pdf-luz .pdf-card-inner { background: #fff9db; border: 2px solid #f5c71a; }
+        .pdf-luz .pdf-titulo { color: #f57f17; }
+        .pdf-internet .pdf-card-inner { background: #e8f5e9; border: 2px solid #4CAF50; }
+        .pdf-internet .pdf-titulo { color: #1b5e20; }
+        .pdf-iptu .pdf-card-inner { background: #fce4ec; border: 2px solid #e91e63; }
+        .pdf-iptu .pdf-titulo { color: #880e4f; }
+        .total-mes { background: linear-gradient(135deg, #1b5e20, #4CAF50); color: white; padding: 25px; border-radius: 8px; text-align: center; max-width: 100%; box-shadow: 0 4px 10px rgba(0,0,0,0.15); }
+        .total-mes-label { font-size: 16px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.9; display: block; margin-bottom: 5px; }
+        .total-mes-valor { font-size: 36px; font-family: monospace; display: block; }
+        .total-mes-sub { font-size: 13px; opacity: 0.8; display: block; margin-top: 5px; }
+        #calcFlutuante { position: fixed; bottom: 20px; right: 20px; width: 280px; background: #333; padding: 12px; border-radius: 10px; box-shadow: 0 8px 20px rgba(0,0,0,0.4); z-index: 9999; font-family: Arial, sans-serif; user-select: none; }
+        .calc-header { padding: 6px; cursor: move; background: #222; color: #fff; text-align: center; font-size: 12px; font-weight: bold; border-radius: 5px 5px 0 0; margin-bottom: 10px; }
+        .calc-visor { width: 100%; height: 45px; background: #111; color: #00ff00; border: none; text-align: right; padding: 8px; font-size: 20px; font-family: monospace; border-radius: 5px; margin-bottom: 10px; }
+        .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        .calc-btn { padding: 12px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; transition: all 0.2s; font-size: 16px; }
+        .calc-btn:hover { transform: scale(1.05); }
+        .calc-btn:active { transform: scale(0.95); }
+        .calc-btn-num { background: #555; color: white; }
+        .calc-btn-op { background: #4CAF50; color: white; }
+        .calc-btn-clear { background: #d32f2f; color: white; grid-column: span 2; }
+        .calc-btn-back { background: #f57c00; color: white; }
+        .calc-btn-equal { background: #2E7D32; color: white; }
+        .calc-btn-zero { grid-column: span 2; }
+        @media (max-width: 768px) { body { padding: 10px; } .container { padding: 15px; } table { font-size: 12px; } th, td { padding: 8px 6px; } .banner h1 { font-size: 18px; } .banner p { font-size: 12px; } #calcFlutuante { width: 220px; bottom: 10px; right: 10px; } .calc-btn { padding: 8px; font-size: 14px; } .total-mes-valor { font-size: 28px; } .secao-titulo { font-size: 18px; } .pdf-grid { flex-direction: column; } .pdf-card { min-width: unset; } }
+        @media (max-width: 480px) { .container { padding: 10px; } table { font-size: 10px; } th, td { padding: 5px 4px; } .banner h1 { font-size: 16px; } #calcFlutuante { width: 190px; } .calc-btn { padding: 6px; font-size: 12px; } .total-mes-valor { font-size: 22px; } }
+        .separador { border-top: 2px dashed #ddd; margin-top: 30px; padding-top: 20px; }
+        .texto-ajuda { font-size: 13px; color: #666; margin-bottom: 15px; }
+        .destaque-vermelho { color: #d32f2f; font-weight: bold; }
+        .mensagem-flutuante {
+            position: fixed;
+            bottom: 80px;
+            right: 20px;
+            background: #333;
+            color: #fff;
+            padding: 10px 15px;
+            border-radius: 5px;
+            font-size: 14px;
+            opacity: 0;
+            transition: opacity 0.5s;
+            z-index: 10000;
+            pointer-events: none;
+        }
+        .mensagem-flutuante.visivel { opacity: 1; }
+        .btn-container { display: flex; gap: 10px; flex-wrap: wrap; }
+        .btn-container .btn-calcular, .btn-container .btn-salvar { flex: 1; min-width: 150px; }
+        #areaMensagens {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeeba;
+            border-radius: 4px;
+            padding: 15px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        #areaMensagens.erro { display: block; background: #f8d7da; color: #721c24; border-color: #f5c6cb; }
+        #areaMensagens.sucesso { display: block; background: #d4edda; color: #155724; border-color: #c3e6cb; }
+        #areaMensagens .fechar { float: right; cursor: pointer; font-weight: bold; font-size: 18px; }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <div id="areaMensagens">
+        <span class="fechar" onclick="this.parentElement.style.display='none'">&times;</span>
+        <span id="textoMensagem"></span>
+    </div>
+
+    <div class="banner">
+        <h1>📊 SISTEMA DE DIVISÃO DE FATURAS</h1>
+        <p>Controle mensal de despesas e cálculo automatizado por grupos</p>
+    </div>
+
+    <!-- PDFs -->
+    <div class="separador">
+        <h2 class="secao-titulo">2. Visualizar PDFs das Faturas Originais</h2>
+        <div class="pdf-grid">
+            <a href="NAO CHEGOU AINDA" target="_blank" class="pdf-card pdf-agua">
+                <div class="pdf-card-inner">
+                    <div class="pdf-icone">💧</div>
+                    <strong class="pdf-titulo">Fatura de Água</strong>
+                    <span class="pdf-subtitulo">Clique para abrir o PDF</span>
+                </div>
+            </a>
+            <a href="dispesa%20do%20mes/internet06082026.pdf" target="_blank" class="pdf-card pdf-luz">
+                <div class="pdf-card-inner">
+                    <div class="pdf-icone">⚡</div>
+                    <strong class="pdf-titulo">Fatura de Luz</strong>
+                    <span class="pdf-subtitulo">Clique para abrir o PDF</span>
+                </div>
+            </a>
+            <a href="dispesa%20do%20mes/luz06082026.pdf" target="_blank" class="pdf-card pdf-internet">
+                <div class="pdf-card-inner">
+                    <div class="pdf-icone">🌐</div>
+                    <strong class="pdf-titulo">Fatura de Internet</strong>
+                    <span class="pdf-subtitulo">Clique para abrir o PDF</span>
+                </div>
+            </a>
+            <a href="dispesa%20do%20mes/iptu06082026.pdf" target="_blank" class="pdf-card pdf-iptu">
+                <div class="pdf-card-inner">
+                    <div class="pdf-icone">🏢</div>
+                    <strong class="pdf-titulo">Carnê do IPTU</strong>
+                    <span class="pdf-subtitulo">Clique para abrir o PDF</span>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Vencimentos e Status -->
+    <div class="separador">
+        <h2 class="secao-titulo">3. Vencimentos e Status</h2>
+        <table id="tabela-vencimentos">
+            <thead><tr><th style="width:20%;">Fatura</th><th style="width:40%;">Data de Vencimento</th><th style="width:40%;">Status do Pagamento</th></tr></thead>
+            <tbody>
+                <tr id="linha-agua">
+                    <td>Água 💧</td>
+                    <td><input type="date" id="venc-agua" onfocus="App._userInteracting = true;" onblur="App._userInteracting = false; App.salvarDadosComDebounce();"></td>
+                    <td>
+                        <select id="status-agua" class="select-status" onchange="App.salvarDadosComDebounce();">
+                            <option value="pendente">❌ Pendente</option>
+                            <option value="pago">✅ Pago</option>
+                        </select>
+                    </td>
+                </tr>
+                <tr id="linha-luz">
+                    <td>Luz ⚡</td>
+                    <td><input type="date" id="venc-luz" onfocus="App._userInteracting = true;" onblur="App._userInteracting = false; App.salvarDadosComDebounce();"></td>
+                    <td>
+                        <select id="status-luz" class="select-status" onchange="App.salvarDadosComDebounce();">
+                            <option value="pendente">❌ Pendente</option>
+                            <option value="pago">✅ Pago</option>
+                        </select>
+                    </td>
+                </tr>
+                <tr id="linha-internet">
+                    <td>Internet 🌐</td>
+                    <td><input type="date" id="venc-internet" onfocus="App._userInteracting = true;" onblur="App._userInteracting = false; App.salvarDadosComDebounce();"></td>
+                    <td>
+                        <select id="status-internet" class="select-status" onchange="App.salvarDadosComDebounce();">
+                            <option value="pendente">❌ Pendente</option>
+                            <option value="pago">✅ Pago</option>
+                        </select>
+                    </td>
+                </tr>
+                <tr id="linha-iptu">
+                    <td>IPTU 🏢</td>
+                    <td><input type="date" id="venc-iptu" onfocus="App._userInteracting = true;" onblur="App._userInteracting = false; App.salvarDadosComDebounce();"></td>
+                    <td>
+                        <select id="status-iptu" class="select-status" onchange="App.salvarDadosComDebounce();">
+                            <option value="pendente">❌ Pendente</option>
+                            <option value="pago">✅ Pago</option>
+                        </select>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Faturas (valores) -->
+    <div class="separador">
+        <h2 class="secao-titulo">4. Faturas</h2>
+        <table>
+            <tbody>
+                <tr><td style="width:20%;">Água 💧</td><td><input type="number" id="fatura-agua" value="0" step="0.01" onfocus="App._userInteracting = true;" onblur="App._userInteracting = false; App.salvarDadosComDebounce();"></td></tr>
+                <tr><td>Luz ⚡</td><td><input type="number" id="fatura-luz" value="0" step="0.01" onfocus="App._userInteracting = true;" onblur="App._userInteracting = false; App.salvarDadosComDebounce();"></td></tr>
+                <tr><td>Internet 🌐</td><td><input type="number" id="fatura-internet" value="0" step="0.01" onfocus="App._userInteracting = true;" onblur="App._userInteracting = false; App.salvarDadosComDebounce();"></td></tr>
+                <tr><td>IPTU 🏢</td><td><input type="number" id="fatura-iptu" value="0" step="0.01" onfocus="App._userInteracting = true;" onblur="App._userInteracting = false; App.salvarDadosComDebounce();"></td></tr>
+            </tbody>
+        </table>
+        <div class="btn-container">
+            <button class="btn-calcular" onclick="App.calcularTudo(); App.salvarDados();">🧮 CALCULAR AGORA</button>
+            <button class="btn-salvar" onclick="App.salvarDados();">💾 SALVAR MANUALMENTE</button>
+        </div>
+    </div>
+
+    <!-- Por Pessoa -->
+    <div class="separador">
+        <h2 class="secao-titulo">5. Por Pessoa</h2>
+        <table>
+            <thead><tr><th style="width:25%;">Nome</th><th style="width:25%;">Contas (6 Pessoas)</th><th style="width:25%;">IPTU (3 Pessoas)</th><th style="width:25%;">Total</th></tr></thead>
+            <tbody>
+                <tr class="cor-arnaldo"><td><strong>ARNALDO</strong></td><td id="pessoa-g1">R$ 0,00</td><td>R$ 0,00</td><td id="pessoa-t1">R$ 0,00</td></tr>
+                <tr class="cor-gabriel-alice"><td><strong>GABRIEL</strong></td><td id="pessoa-g2">R$ 0,00</td><td id="pessoa-i2">R$ 0,00</td><td id="pessoa-t2">R$ 0,00</td></tr>
+                <tr class="cor-gabriel-alice"><td><strong>ALICE</strong></td><td id="pessoa-g3">R$ 0,00</td><td>R$ 0,00</td><td id="pessoa-t3">R$ 0,00</td></tr>
+                <tr class="cor-trio"><td><strong>RAFAEL</strong></td><td id="pessoa-g4">R$ 0,00</td><td id="pessoa-i4">R$ 0,00</td><td id="pessoa-t4">R$ 0,00</td></tr>
+                <tr class="cor-trio"><td><strong>DANI</strong></td><td id="pessoa-g5">R$ 0,00</td><td>R$ 0,00</td><td id="pessoa-t5">R$ 0,00</td></tr>
+                <tr class="cor-trio"><td><strong>KEVIT0</strong></td><td id="pessoa-g6">R$ 0,00</td><td>R$ 0,00</td><td id="pessoa-t6">R$ 0,00</td></tr>
+                <tr class="cor-bruna"><td><strong>BRUNA</strong></td><td>R$ 0,00</td><td id="pessoa-i7">R$ 0,00</td><td id="pessoa-t7">R$ 0,00</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Grupos -->
+    <div class="separador">
+        <h2 class="secao-titulo">6. Grupos</h2>
+        <table>
+            <thead><tr><th style="width:50%;">Grupo / Responsável</th><th style="width:50%;">Soma Total do Grupo</th></tr></thead>
+            <tbody>
+                <tr class="cor-arnaldo"><td><strong>ARNALDO:</strong></td><td id="grupo-arnaldo" style="font-weight:bold;">R$ 0,00</td></tr>
+                <tr class="cor-gabriel-alice"><td><strong>GABRIEL + ALICE:</strong></td><td id="grupo-gabriel-alice" style="font-weight:bold;">R$ 0,00</td></tr>
+                <tr class="cor-trio"><td><strong>RAFAEL + DANI + KEVIT0 + LICON:</strong></td><td id="grupo-trio" style="font-weight:bold;">R$ 0,00</td></tr>
+                <tr class="cor-bruna"><td><strong>BRUNA:</strong></td><td id="grupo-bruna" style="font-weight:bold;">R$ 0,00</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Detalhamento -->
+    <div class="separador">
+        <h2 class="secao-titulo">7. Detalhamento de Quanto Cada Um Pagou por Fatura</h2>
+        <p class="texto-ajuda">Esta tabela mostra o valor exato que foi cobrado de cada pessoa em cada uma das contas.</p>
+        <table>
+            <thead><tr><th style="width:20%;">Nome</th><th style="width:20%;">Valor de Água</th><th style="width:20%;">Valor de Luz</th><th style="width:20%;">Valor de Internet</th><th style="width:20%;">Valor de IPTU</th></tr></thead>
+            <tbody>
+                <tr class="cor-arnaldo"><td><strong>ARNALDO</strong></td><td id="det-ag1">R$ 0,00</td><td id="det-lz1">R$ 0,00</td><td id="det-nt1">R$ 0,00</td><td>R$ 0,00</td></tr>
+                <tr class="cor-gabriel-alice"><td><strong>GABRIEL</strong></td><td id="det-ag2">R$ 0,00</td><td id="det-lz2">R$ 0,00</td><td id="det-nt2">R$ 0,00</td><td id="det-ip2" class="destaque-vermelho">R$ 0,00</td></tr>
+                <tr class="cor-gabriel-alice"><td><strong>ALICE</strong></td><td id="det-ag3">R$ 0,00</td><td id="det-lz3">R$ 0,00</td><td id="det-nt3">R$ 0,00</td><td>R$ 0,00</td></tr>
+                <tr class="cor-trio"><td><strong>RAFAEL</strong></td><td id="det-ag4">R$ 0,00</td><td id="det-lz4">R$ 0,00</td><td id="det-nt4">R$ 0,00</td><td id="det-ip4" class="destaque-vermelho">R$ 0,00</td></tr>
+                <tr class="cor-trio"><td><strong>DANI</strong></td><td id="det-ag5">R$ 0,00</td><td id="det-lz5">R$ 0,00</td><td id="det-nt5">R$ 0,00</td><td>R$ 0,00</td></tr>
+                <tr class="cor-trio"><td><strong>KEVIT0</strong></td><td id="det-ag6">R$ 0,00</td><td id="det-lz6">R$ 0,00</td><td id="det-nt6">R$ 0,00</td><td>R$ 0,00</td></tr>
+                <tr class="cor-bruna"><td><strong>BRUNA</strong></td><td>R$ 0,00</td><td>R$ 0,00</td><td>R$ 0,00</td><td id="det-ip7" class="destaque-vermelho">R$ 0,00</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Total -->
+    <div class="separador">
+        <h2 class="secao-titulo">8. Custo Total do Mês</h2>
+        <div class="total-mes">
+            <span class="total-mes-label">Soma Geral de Todas as Faturas</span>
+            <strong id="total-mes-valor" class="total-mes-valor">R$ 0,00</strong>
+            <span class="total-mes-sub">(Água + Luz + Internet + IPTU)</span>
+        </div>
+    </div>
+
+</div>
+
+<!-- Mensagem de confirmação -->
+<div id="mensagemSalvo" class="mensagem-flutuante">💾 Dados salvos!</div>
+
+<!-- ALERTA AO SAIR -->
+<script>
+document.addEventListener('mouseleave', function(e) {
+    if (e.clientY < 20) {
+        alert("🚨 ATENÇÃO INTEGRANTES: LEMBRETE DE FATURAS MENSAL!\n\n" +
+            "Por favor, verifique se todos os valores de Água, Luz, Internet e IPTU foram digitados corretamente.\n\n" +
+            "Não esqueça de acompanhar atentamente as datas de vencimento de cada boleto.\n\n" +
+            "Certifique-se também de enviar os valores atualizados para o grupo.");
+    }
+});
+</script>
+
+<!-- CALCULADORA FLUTUANTE -->
+<div id="calcFlutuante">
+    <div class="calc-header" id="calcHeader">📌 ARRASTE AQUI PARA MOVER</div>
+    <input type="text" id="calcVisor" class="calc-visor" readonly>
+    <div class="calc-grid">
+        <button class="calc-btn calc-btn-clear" onclick="Calculadora.limpar()">C</button>
+        <button class="calc-btn calc-btn-back" onclick="Calculadora.apagar()">⌫</button>
+        <button class="calc-btn calc-btn-op" onclick="Calculadora.adicionar('/')">/</button>
+        <button class="calc-btn calc-btn-num" onclick="Calculadora.adicionar('7')">7</button>
+        <button class="calc-btn calc-btn-num" onclick="Calculadora.adicionar('8')">8</button>
+        <button class="calc-btn calc-btn-num" onclick="Calculadora.adicionar('9')">9</button>
+        <button class="calc-btn calc-btn-op" onclick="Calculadora.adicionar('*')">×</button>
+        <button class="calc-btn calc-btn-num" onclick="Calculadora.adicionar('4')">4</button>
+        <button class="calc-btn calc-btn-num" onclick="Calculadora.adicionar('5')">5</button>
+        <button class="calc-btn calc-btn-num" onclick="Calculadora.adicionar('6')">6</button>
+        <button class="calc-btn calc-btn-op" onclick="Calculadora.adicionar('-')">−</button>
+        <button class="calc-btn calc-btn-num" onclick="Calculadora.adicionar('1')">1</button>
+        <button class="calc-btn calc-btn-num" onclick="Calculadora.adicionar('2')">2</button>
+        <button class="calc-btn calc-btn-num" onclick="Calculadora.adicionar('3')">3</button>
+        <button class="calc-btn calc-btn-op" onclick="Calculadora.adicionar('+')">+</button>
+        <button class="calc-btn calc-btn-num calc-btn-zero" onclick="Calculadora.adicionar('0')">0</button>
+        <button class="calc-btn calc-btn-num" onclick="Calculadora.adicionar('.')">.</button>
+        <button class="calc-btn calc-btn-equal" onclick="Calculadora.resultado()">=</button>
+    </div>
+</div>
+
+<!-- JAVASCRIPT PRINCIPAL -->
+<script>
+/**
+ * ============================================
+ * APP - SISTEMA PRINCIPAL (COM INTEGRAÇÃO GOOGLE APPS SCRIPT)
+ * ============================================
+ */
+const App = {
+    // 🔽 URL DO SEU GOOGLE APPS SCRIPT (CONFIGURADA)
+    scriptURL: 'https://script.google.com/macros/s/AKfycbz-4xab-mXvOd-squ7mAopqpWAA64sA04EY8KCShBZnXWAGt8foNS8rATtOSTJ6wjVEGg/exec',
+
+    _userInteracting: false,
+    _salvando: false,
+    _timeoutSalvar: null,
+
+    ids: {
+        faturas: ['fatura-agua', 'fatura-luz', 'fatura-internet', 'fatura-iptu'],
+        vencimentos: ['venc-agua', 'venc-luz', 'venc-internet', 'venc-iptu'],
+        status: ['status-agua', 'status-luz', 'status-internet', 'status-iptu'],
+        linhas: ['linha-agua', 'linha-luz', 'linha-internet', 'linha-iptu']
+    },
+
+    formatarMoeda(valor) {
+        return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    },
+
+    getValor(id) {
+        return parseFloat(document.getElementById(id).value) || 0;
+    },
+
+    converterParaDataInput(valor) {
+        if (!valor) return '';
+        if (typeof valor === 'number') {
+            const data = new Date((valor - 25569) * 86400 * 1000);
+            if (!isNaN(data)) {
+                const ano = data.getFullYear();
+                const mes = String(data.getMonth() + 1).padStart(2, '0');
+                const dia = String(data.getDate()).padStart(2, '0');
+                return `${ano}-${mes}-${dia}`;
+            }
+            return '';
+        }
+        if (typeof valor === 'string') {
+            if (/^\d{4}-\d{2}-\d{2}$/.test(valor)) return valor;
+            const data = new Date(valor);
+            if (!isNaN(data)) {
+                const ano = data.getFullYear();
+                const mes = String(data.getMonth() + 1).padStart(2, '0');
+                const dia = String(data.getDate()).padStart(2, '0');
+                return `${ano}-${mes}-${dia}`;
+            }
+        }
+        return '';
+    },
+
+    exibirMensagem(texto, tipo) {
+        const area = document.getElementById('areaMensagens');
+        const textoEl = document.getElementById('textoMensagem');
+        if (!area || !textoEl) return;
+        textoEl.textContent = texto;
+        area.className = '';
+        if (tipo === 'erro') area.classList.add('erro');
+        else if (tipo === 'sucesso') area.classList.add('sucesso');
+        area.style.display = 'block';
+        setTimeout(() => { area.style.display = 'none'; }, 10000);
+    },
+
+    salvarDadosComDebounce() {
+        if (this._timeoutSalvar) clearTimeout(this._timeoutSalvar);
+        this._timeoutSalvar = setTimeout(() => {
+            this.salvarDados();
+        }, 1500);
+    },
+
+    salvarDados() {
+        if (this._salvando) return;
+        this._salvando = true;
+
+        const dados = {
+            "fatura-agua": document.getElementById('fatura-agua').value || '0',
+            "fatura-luz": document.getElementById('fatura-luz').value || '0',
+            "fatura-internet": document.getElementById('fatura-internet').value || '0',
+            "fatura-iptu": document.getElementById('fatura-iptu').value || '0',
+            "venc-agua": document.getElementById('venc-agua').value || '',
+            "venc-luz": document.getElementById('venc-luz').value || '',
+            "venc-internet": document.getElementById('venc-internet').value || '',
+            "venc-iptu": document.getElementById('venc-iptu').value || '',
+            "status-agua": document.getElementById('status-agua').value,
+            "status-luz": document.getElementById('status-luz').value,
+            "status-internet": document.getElementById('status-internet').value,
+            "status-iptu": document.getElementById('status-iptu').value
+        };
+
+        console.log('📤 Enviando dados:', dados);
+        this.exibirMensagem('⏳ Enviando dados...', 'sucesso');
+
+        fetch(this.scriptURL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(dados)
+        })
+        .then(resposta => {
+            if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
+            return resposta.json();
+        })
+        .then(resultado => {
+            console.log('✅ Dados salvos com sucesso:', resultado);
+            this._salvando = false;
+            this.exibirMensagem('✅ Dados salvos com sucesso!', 'sucesso');
+            this.mostrarMensagem('💾 Dados salvos!');
+        })
+        .catch(erro => {
+            console.error('❌ Erro ao salvar:', erro);
+            this._salvando = false;
+            this.exibirMensagem('❌ Erro ao salvar: ' + erro.message, 'erro');
+            this.mostrarMensagem('❌ Erro ao salvar!');
+        });
+    },
+
+    carregarTodosDados() {
+        if (this._userInteracting) {
+            console.log('⏳ Usuário digitando, carregamento adiado.');
+            return;
+        }
+        console.log('📥 Carregando dados...');
+        this.exibirMensagem('⏳ Carregando dados...', 'sucesso');
+
+        fetch(this.scriptURL)
+            .then(resposta => {
+                if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
+                return resposta.json();
+            })
+            .then(dados => {
+                console.log('📥 Dados recebidos:', dados);
+                this.exibirMensagem('✅ Dados carregados com sucesso!', 'sucesso');
+
+                document.getElementById('fatura-agua').value = dados['fatura-agua'] || 0;
+                document.getElementById('fatura-luz').value = dados['fatura-luz'] || 0;
+                document.getElementById('fatura-internet').value = dados['fatura-internet'] || 0;
+                document.getElementById('fatura-iptu').value = dados['fatura-iptu'] || 0;
+
+                document.getElementById('venc-agua').value = this.converterParaDataInput(dados['venc-agua']);
+                document.getElementById('venc-luz').value = this.converterParaDataInput(dados['venc-luz']);
+                document.getElementById('venc-internet').value = this.converterParaDataInput(dados['venc-internet']);
+                document.getElementById('venc-iptu').value = this.converterParaDataInput(dados['venc-iptu']);
+
+                document.getElementById('status-agua').value = dados['status-agua'] || 'pendente';
+                document.getElementById('status-luz').value = dados['status-luz'] || 'pendente';
+                document.getElementById('status-internet').value = dados['status-internet'] || 'pendente';
+                document.getElementById('status-iptu').value = dados['status-iptu'] || 'pendente';
+
+                this.calcularTudo();
+                this.verificarVencimentos();
+            })
+            .catch(erro => {
+                console.error('❌ Erro ao carregar:', erro);
+                this.exibirMensagem('❌ Erro ao carregar dados: ' + erro.message, 'erro');
+                // Tenta novamente em 15 segundos
+                setTimeout(() => this.carregarTodosDados(), 15000);
+            });
+    },
+
+    verificarVencimentos() {
+        const hoje = new Date();
+        hoje.setHours(0, 0, 0, 0);
+
+        this.ids.vencimentos.forEach((vencId, index) => {
+            const campoData = document.getElementById(vencId);
+            const campoStatus = document.getElementById(this.ids.status[index]);
+            const linha = document.getElementById(this.ids.linhas[index]);
+
+            linha.classList.remove('alerta-piscando', 'status-pago');
+
+            if (campoStatus.value === 'pago') {
+                linha.classList.add('status-pago');
+            } else if (campoData.value) {
+                const partes = campoData.value.split('-');
+                const venc = new Date(partes[0], partes[1] - 1, partes[2]);
+                if (venc <= hoje) {
+                    linha.classList.add('alerta-piscando');
+                }
+            }
+        });
+    },
+
+    calcularTudo() {
+        const agua = this.getValor('fatura-agua');
+        const luz = this.getValor('fatura-luz');
+        const internet = this.getValor('fatura-internet');
+        const iptu = this.getValor('fatura-iptu');
+
+        const contasGerais = (agua + luz + internet) / 6;
+        const iptuDiv = iptu / 3;
+        const fmt = this.formatarMoeda;
+
+        for (let i = 1; i <= 6; i++) {
+            document.getElementById('pessoa-g' + i).innerText = fmt(contasGerais);
+        }
+        document.getElementById('pessoa-i2').innerText = fmt(iptuDiv);
+        document.getElementById('pessoa-i4').innerText = fmt(iptuDiv);
+        document.getElementById('pessoa-i7').innerText = fmt(iptuDiv);
+
+        document.getElementById('pessoa-t1').innerText = fmt(contasGerais);
+        document.getElementById('pessoa-t2').innerText = fmt(contasGerais + iptuDiv);
+        document.getElementById('pessoa-t3').innerText = fmt(contasGerais);
+        document.getElementById('pessoa-t4').innerText = fmt(contasGerais + iptuDiv);
+        document.getElementById('pessoa-t5').innerText = fmt(contasGerais);
+        document.getElementById('pessoa-t6').innerText = fmt(contasGerais);
+        document.getElementById('pessoa-t7').innerText = fmt(iptuDiv);
+
+        document.getElementById('grupo-arnaldo').innerText = fmt(contasGerais);
+        document.getElementById('grupo-gabriel-alice').innerText = fmt((contasGerais + iptuDiv) + contasGerais);
+        document.getElementById('grupo-trio').innerText = fmt((contasGerais + iptuDiv) + contasGerais + contasGerais);
+        document.getElementById('grupo-bruna').innerText = fmt(iptuDiv);
+
+        const pAgua = agua / 6;
+        const pLuz = luz / 6;
+        const pNet = internet / 6;
+
+        for (let i = 1; i <= 6; i++) {
+            document.getElementById('det-ag' + i).innerText = fmt(pAgua);
+            document.getElementById('det-lz' + i).innerText = fmt(pLuz);
+            document.getElementById('det-nt' + i).innerText = fmt(pNet);
+        }
+        document.getElementById('det-ip2').innerText = fmt(iptuDiv);
+        document.getElementById('det-ip4').innerText = fmt(iptuDiv);
+        document.getElementById('det-ip7').innerText = fmt(iptuDiv);
+
+        document.getElementById('total-mes-valor').innerText = fmt(agua + luz + internet + iptu);
+
+        this.verificarVencimentos();
+
+        const btn = document.querySelector('.btn-calcular');
+        const original = btn.innerHTML;
+        btn.innerHTML = '✅ CALCULADO COM SUCESSO!';
+        btn.style.background = '#2E7D32';
+        setTimeout(() => {
+            btn.innerHTML = original;
+            btn.style.background = '#4CAF50';
+        }, 2000);
+    },
+
+    mostrarMensagem(texto) {
+        const el = document.getElementById('mensagemSalvo');
+        if (!el) return;
+        el.textContent = texto;
+        el.classList.add('visivel');
+        setTimeout(() => el.classList.remove('visivel'), 3000);
+    }
+};
+
+// CALCULADORA
+const Calculadora = {
+    adicionar(valor) { document.getElementById('calcVisor').value += valor; },
+    limpar() { document.getElementById('calcVisor').value = ''; },
+    apagar() {
+        const v = document.getElementById('calcVisor');
+        v.value = v.value.slice(0, -1);
+    },
+    resultado() {
+        const v = document.getElementById('calcVisor');
+        try {
+            if (v.value) v.value = new Function('return ' + v.value)();
+        } catch (e) {
+            v.value = 'Erro';
+        }
+    }
+};
+
+// ARRASTAR CALCULADORA
+(function() {
+    const calc = document.getElementById("calcFlutuante");
+    const header = document.getElementById("calcHeader");
+    let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+    header.onmousedown = dragMouseDown;
+
+    function dragMouseDown(e) {
+        e = e || window.event;
+        e.preventDefault();
+        pos3 = e.clientX;
+        pos4 = e.clientY;
+        document.onmouseup = closeDragElement;
+        document.onmousemove = elementDrag;
+    }
+
+    function elementDrag(e) {
+        e = e || window.event;
+        e.preventDefault();
+        pos1 = pos3 - e.clientX;
+        pos2 = pos4 - e.clientY;
+        pos3 = e.clientX;
+        pos4 = e.clientY;
+        calc.style.top = (calc.offsetTop - pos2) + "px";
+        calc.style.left = (calc.offsetLeft - pos1) + "px";
+        calc.style.bottom = "auto";
+        calc.style.right = "auto";
+    }
+
+    function closeDragElement() {
+        document.onmouseup = null;
+        document.onmousemove = null;
+    }
+})();
+
+// INICIALIZAÇÃO
+window.addEventListener('DOMContentLoaded', function() {
+    App.carregarTodosDados();
+    setInterval(() => App.carregarTodosDados(), 60000);
+});
+</script>
+</body>
+</html>
